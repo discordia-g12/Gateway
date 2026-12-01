@@ -164,16 +164,32 @@ services:
   - name: payments-service
     url: ${PAYMENTS_URL}
     routes:
-      - name: payments-routes
+      # Lecturas (saldo, paquetes, nivel y beneficios) con el límite global: la web pide varias al abrir Factura o
+      # Mejoras y las vuelve a pedir después de cada compra o boost. OPTIONS acá para el preflight de CORS
+      - name: payments-read-routes
         paths:
           - "/api/v1/payments"
           - "/api/v1/points"
           - "/api/v1/boosts"
+        methods: ["GET", "OPTIONS"]
+        strip_path: false
+        plugins:
+          - name: pre-function
+            config:
+              access:
+                - 'require("auth0_validator").validate(nil, false)'
+      # Lo que cobra o gasta puntos (comprar, boostear, retirar): límite propio y más bajo contra el abuso
+      - name: payments-write-routes
+        paths:
+          - "/api/v1/payments"
+          - "/api/v1/points"
+          - "/api/v1/boosts"
+        methods: ["POST", "DELETE"]
         strip_path: false
         plugins:
           - name: rate-limiting
             config:
-              minute: 20
+              minute: 30
               policy: redis
               redis_host: redis
           - name: pre-function
