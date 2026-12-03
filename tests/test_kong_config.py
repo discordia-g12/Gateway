@@ -215,3 +215,10 @@ def test_server_activity_metrics_routes_to_notification_service_without_shadowin
         if any(p.startswith("~") and re.search(p[1:], growth_path) for p in r.get("paths", []))
     ]
     assert "server-activity-metrics" not in shadowed_growth
+
+
+def test_global_rate_limit_is_configurable_with_default_300():
+    global_limit = next(p for p in CONFIG["plugins"] if p["name"] == "rate-limiting")
+    assert global_limit["config"]["minute"] == "${GLOBAL_RATE_LIMIT_MINUTE}"
+    render = (Path(__file__).parent.parent / "render-config.sh").read_text()
+    assert ': "${GLOBAL_RATE_LIMIT_MINUTE:=300}"' in render

@@ -11,6 +11,7 @@ set -eu
 : "${VOICE_SIGNALING_URL:=http://voice-signaling-service:8080}"
 : "${NOTIFICATION_URL:=http://notification-service:3000}"
 : "${LIVEKIT_SIGNALING_URL:=http://livekit:7880}"
+: "${GLOBAL_RATE_LIMIT_MINUTE:=300}"
 
 TEMPLATE=/etc/kong/kong.yml.tmpl
 OUTPUT="${KONG_DECLARATIVE_CONFIG:-/tmp/kong.yml}"
@@ -23,6 +24,7 @@ sed \
   -e "s|\${VOICE_SIGNALING_URL}|${VOICE_SIGNALING_URL}|g" \
   -e "s|\${NOTIFICATION_URL}|${NOTIFICATION_URL}|g" \
   -e "s|\${LIVEKIT_SIGNALING_URL}|${LIVEKIT_SIGNALING_URL}|g" \
+  -e "s|\${GLOBAL_RATE_LIMIT_MINUTE}|${GLOBAL_RATE_LIMIT_MINUTE}|g" \
   "$TEMPLATE" > "$OUTPUT"
 
 # Si queda alguna variable sin completar no arranca. Solo se miran líneas que no son comentarios

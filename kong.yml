@@ -492,7 +492,8 @@ plugins:
       exposed_headers: ["X-Correlation-ID", "Retry-After"]
   - name: rate-limiting
     config:
-      minute: 300
+      # Global por IP. Default 300 (render-config.sh); se sube solo en local para las pruebas de carga
+      minute: ${GLOBAL_RATE_LIMIT_MINUTE}
       policy: redis
       redis_host: redis
   - name: correlation-id
