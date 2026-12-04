@@ -31,10 +31,12 @@ jobs:
       - name: Run tests
         run: pytest tests/
 
-      # La imagen arranca solo si render-config.sh completa todos los destinos de kong.yml
+      # La imagen arranca solo si render-config.sh completa todas las variables de kong.yml.
+      # La lista sale de los defaults de render-config.sh, así no hay que mantenerla en dos lados.
       - name: Check kong.yml template
         run: |
-          missing=$(grep -n '^[^#]*\${' kong.yml | grep -vE '\$\{(AUTH_SERVICE|SERVER_ROLES|PAYMENTS|CHAT_ENGINE|VOICE_SIGNALING|NOTIFICATION|LIVEKIT_SIGNALING)_URL\}' || true)
+          known=$(grep -oE '^: "\$\{[A-Z_]+:=' render-config.sh | grep -oE '[A-Z_]+' | paste -sd'|' -)
+          missing=$(grep -n '^[^#]*\${' kong.yml | grep -vE "\\$\\{($known)\\}" || true)
           if [ -n "$missing" ]; then
             echo "Variables en kong.yml sin default en render-config.sh:"; echo "$missing"; exit 1
           fi
