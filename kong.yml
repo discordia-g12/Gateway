@@ -311,7 +311,7 @@ services:
 
   # Readiness interna: Notification-Audit-Metrics arma el estado de la plataforma sondeando el /readyz
   # de cada servicio a través de Kong, que es el único que llega a todos (Auth no se publica fuera de la
-  # red edge y Payments solo acepta tráfico desde edge). Ver docs/ADR-003-Rutas-Internas-y-Metricas.md.
+  # red edge y Payments solo acepta tráfico desde edge). Ver docs/ADR-003-rutas-internas-y-metricas.md.
   #
   # Por qué es seguro exponerlas en el proxy: ip-restriction solo deja pasar IPs privadas. En producción
   # el tráfico público entra únicamente por Cloudflare y Kong toma la IP real de CF-Connecting-IP
