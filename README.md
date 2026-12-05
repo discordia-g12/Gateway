@@ -2,7 +2,7 @@
 
 Punto de entrada único de los clientes: valida los access tokens de Auth0, pasa la identidad verificada a los
 servicios, aplica rol staff, rate limiting y CORS, y hace proxy a cada microservicio y a LiveKit.
-Cómo encaja con el resto: [arquitectura del sistema](https://github.com/discordia-g12/.github/blob/main/docs/architecture/system_architecture.md).
+Cómo encaja con el resto: [arquitectura del sistema](https://github.com/discordia-g12/discordia-orchestrator/blob/develop/docs/ARQUITECTURA.md).
 
 ## Stack
 
