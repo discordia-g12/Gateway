@@ -257,6 +257,18 @@ services:
             config:
               access:
                 - 'require("auth0_validator").validate("staff", false)'
+      # Expedientes de investigación de usuarios y servidores (ADR-009 de Notification): solo staff, GET y el
+      # preflight de CORS. El servicio vuelve a chequear X-User-Role.
+      - name: admin-cases
+        paths:
+          - "/api/v1/admin/cases"
+        methods: ["GET", "OPTIONS"]
+        strip_path: false
+        plugins:
+          - name: pre-function
+            config:
+              access:
+                - 'require("auth0_validator").validate("staff", false)'
       - name: platform-status
         paths:
           - "/api/v1/status"

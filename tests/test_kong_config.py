@@ -112,6 +112,19 @@ def test_admin_metrics_requires_staff():
     assert access_code(route) == ['require("auth0_validator").validate("staff", false)']
 
 
+def test_admin_cases_requires_staff():
+    # Expedientes del backoffice: los dos tipos van a Notification, que arma el expediente.
+    for path in ("/api/v1/admin/cases/users/auth0%7Cu1", "/api/v1/admin/cases/servers/11111111-1111-4111-8111-111111111111"):
+        matches = route_matching(path)
+        assert len(matches) == 1, path
+        service, route = matches[0]
+        assert service["name"] == "notification-audit-service"
+        assert route["name"] == "admin-cases"
+        assert route["strip_path"] is False
+        assert route["methods"] == ["GET", "OPTIONS"]
+        assert access_code(route) == ['require("auth0_validator").validate("staff", false)']
+
+
 def test_public_status_still_carries_incidents_without_identity():
     # El aviso de incidentes sale en /api/v1/status: pública, sin X-User-* del cliente.
     matches = route_matching("/api/v1/status")

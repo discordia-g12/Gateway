@@ -136,7 +136,7 @@ además `role = staff` (si no, `403`). Todas tienen el límite global por IP sal
 | `/api/v1/notifications` | Notification | JWT | global |
 | `/api/v1/servers/{id}/audit-logs`, `/api/v1/servers/{id}/metrics` (`GET`) | Notification | JWT (el servicio verifica permisos en el servidor) | global |
 | `/api/v1/audit`, `/api/v1/metrics` | Notification | staff | global |
-| `/api/v1/admin/status`, `/admin/incidents`, `/admin/metrics` | Notification | staff | global |
+| `/api/v1/admin/status`, `/admin/incidents`, `/admin/metrics`, `/admin/cases` | Notification | staff | global |
 | `/api/v1/status` | Notification | pública | global |
 | `/internal/readyz/{auth,server-roles,chat,voice,notification,payments}` (`GET`) | `/readyz` de cada uno | solo IPs privadas ([ADR-003](docs/ADR-003-rutas-internas-y-metricas.md)) | global |
 | `/livez`, `/readyz` | el Gateway (`/readyz` no verifica Redis) | pública | global |
