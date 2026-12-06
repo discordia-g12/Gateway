@@ -257,6 +257,18 @@ services:
             config:
               access:
                 - 'require("auth0_validator").validate("staff", false)'
+      # Expedientes de investigación de usuarios y servidores (ADR-009 de Notification): solo staff, GET y el
+      # preflight de CORS. El servicio vuelve a chequear X-User-Role.
+      - name: admin-cases
+        paths:
+          - "/api/v1/admin/cases"
+        methods: ["GET", "OPTIONS"]
+        strip_path: false
+        plugins:
+          - name: pre-function
+            config:
+              access:
+                - 'require("auth0_validator").validate("staff", false)'
       - name: platform-status
         paths:
           - "/api/v1/status"
@@ -273,6 +285,21 @@ services:
         paths:
           - "~/api/v1/servers/[^/]+/audit-logs/?$"
         methods: ["GET", "OPTIONS"]
+        strip_path: false
+        regex_priority: 100
+        plugins:
+          - name: pre-function
+            config:
+              access:
+                - 'require("auth0_validator").validate(nil, false)'
+
+      # Reportes de mensajes y usuarios (historia #62, ADR-010 de Notification). Reporta cualquier miembro; la cola y
+      # la revisión son de los moderadores: Notification lo verifica contra Server-Roles. regex_priority para que no
+      # lo tome la ruta de Server-Roles (/api/v1/servers).
+      - name: server-reports
+        paths:
+          - "~/api/v1/servers/[^/]+/reports(/[^/]+)?/?$"
+        methods: ["GET", "POST", "PATCH", "OPTIONS"]
         strip_path: false
         regex_priority: 100
         plugins:
