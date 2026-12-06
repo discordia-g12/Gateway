@@ -293,6 +293,21 @@ services:
               access:
                 - 'require("auth0_validator").validate(nil, false)'
 
+      # Reportes de mensajes y usuarios (historia #62, ADR-010 de Notification). Reporta cualquier miembro; la cola y
+      # la revisión son de los moderadores: Notification lo verifica contra Server-Roles. regex_priority para que no
+      # lo tome la ruta de Server-Roles (/api/v1/servers).
+      - name: server-reports
+        paths:
+          - "~/api/v1/servers/[^/]+/reports(/[^/]+)?/?$"
+        methods: ["GET", "POST", "PATCH", "OPTIONS"]
+        strip_path: false
+        regex_priority: 100
+        plugins:
+          - name: pre-function
+            config:
+              access:
+                - 'require("auth0_validator").validate(nil, false)'
+
       # Métricas de actividad de un servidor (solo administradores: Notification-Audit valida owner/ADMINISTRATOR/MANAGE_SERVER).
       # El ancla final ($ ) mantiene /api/v1/servers/{id}/metrics/member-growth en Server-Roles.
       - name: server-activity-metrics
