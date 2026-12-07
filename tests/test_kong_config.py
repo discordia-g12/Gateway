@@ -112,6 +112,19 @@ def test_admin_metrics_requires_staff():
     assert access_code(route) == ['require("auth0_validator").validate("staff", false)']
 
 
+def test_admin_cases_requires_staff():
+    # Expedientes del backoffice: los dos tipos van a Notification, que arma el expediente.
+    for path in ("/api/v1/admin/cases/users/auth0%7Cu1", "/api/v1/admin/cases/servers/11111111-1111-4111-8111-111111111111"):
+        matches = route_matching(path)
+        assert len(matches) == 1, path
+        service, route = matches[0]
+        assert service["name"] == "notification-audit-service"
+        assert route["name"] == "admin-cases"
+        assert route["strip_path"] is False
+        assert route["methods"] == ["GET", "OPTIONS"]
+        assert access_code(route) == ['require("auth0_validator").validate("staff", false)']
+
+
 def test_public_status_still_carries_incidents_without_identity():
     # El aviso de incidentes sale en /api/v1/status: pública, sin X-User-* del cliente.
     matches = route_matching("/api/v1/status")
@@ -193,6 +206,31 @@ def test_server_audit_logs_routes_to_notification_service():
     assert access_code(route) == ['require("auth0_validator").validate(nil, false)']
 
 
+def test_server_reports_route_to_notification_service():
+    # Reportar (POST), la cola de los moderadores (GET) y revisar uno (PATCH /reports/{id}) van a Notification
+    base = "/api/v1/servers/0b7c6c1e-1f1a-4c2e-9d55-1f2a3b4c5d6e/reports"
+    for path in (base, f"{base}/", f"{base}/7d1e0a52-6d0c-4c5b-9a0e-2f3b4c5d6e7f"):
+        found = [
+            (s, r) for s, r in routes()
+            if any(p.startswith("~") and re.fullmatch(p[1:].rstrip("$"), path) for p in r.get("paths", []))
+        ]
+        assert len(found) == 1, path
+        service, route = found[0]
+        assert service["name"] == "notification-audit-service"
+        assert route["name"] == "server-reports"
+        assert route["strip_path"] is False
+        assert route["regex_priority"] == 100
+        assert set(route["methods"]) == {"GET", "POST", "PATCH", "OPTIONS"}
+        assert access_code(route) == ['require("auth0_validator").validate(nil, false)']
+    # Más abajo de un reporte no hay nada: sigue en Server-Roles
+    deeper = f"{base}/x/y"
+    assert not any(
+        r["name"] == "server-reports"
+        for _, r in routes()
+        if any(p.startswith("~") and re.fullmatch(p[1:].rstrip("$"), deeper) for p in r.get("paths", []))
+    )
+
+
 def test_server_activity_metrics_routes_to_notification_service_without_shadowing_member_growth():
     metrics_path = "/api/v1/servers/0b7c6c1e-1f1a-4c2e-9d55-1f2a3b4c5d6e/metrics"
     growth_path = f"{metrics_path}/member-growth"
@@ -222,3 +260,22 @@ def test_global_rate_limit_is_configurable_with_default_300():
     assert global_limit["config"]["minute"] == "${GLOBAL_RATE_LIMIT_MINUTE}"
     render = (Path(__file__).parent.parent / "render-config.sh").read_text()
     assert ': "${GLOBAL_RATE_LIMIT_MINUTE:=300}"' in render
+
+
+def test_mercadopago_webhook_is_public_without_identity_and_wins_over_payments_writes():
+    path = "/api/v1/payments/webhooks/mercadopago"
+    matches = [(s, r) for s, r in route_matching(path) if "POST" in r.get("methods", ["POST"])]
+    # Kong elige el prefijo más largo: el del webhook
+    service, route = max(matches, key=lambda m: max(len(p) for p in m[1]["paths"] if path.startswith(p)))
+    assert service["name"] == "payments-service"
+    assert route["name"] == "payments-mp-webhook"
+    assert route["methods"] == ["POST"]
+    assert route["strip_path"] is False
+    # MP no manda token: sin auth0, pero sin dejar pasar headers de identidad del cliente
+    assert access_code(route) == ['require("auth0_validator").strip_identity_headers()']
+    assert plugin(route, "rate-limiting")["config"]["limit_by"] == "ip"
+
+
+def test_other_payments_writes_still_require_auth():
+    _, route = next((s, r) for s, r in routes() if r["name"] == "payments-write-routes")
+    assert access_code(route) == ['require("auth0_validator").validate(nil, false)']

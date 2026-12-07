@@ -164,6 +164,25 @@ services:
   - name: payments-service
     url: ${PAYMENTS_URL}
     routes:
+      # Webhook de Mercado Pago: público (MP no manda token). Lo protegen la firma x-signature y que Payments le
+      # vuelve a pedir el pago a MP; acá solo se sacan los headers de identidad y se limita por IP. Gana sobre
+      # payments-write-routes por ser el prefijo más largo.
+      - name: payments-mp-webhook
+        paths:
+          - "/api/v1/payments/webhooks/mercadopago"
+        methods: ["POST"]
+        strip_path: false
+        plugins:
+          - name: pre-function
+            config:
+              access:
+                - 'require("auth0_validator").strip_identity_headers()'
+          - name: rate-limiting
+            config:
+              minute: 120
+              limit_by: ip
+              policy: redis
+              redis_host: redis
       # Lecturas (saldo, paquetes, nivel y beneficios) con el límite global: la web pide varias al abrir Factura o
       # Mejoras y las vuelve a pedir después de cada compra o boost. OPTIONS acá para el preflight de CORS
       - name: payments-read-routes
@@ -257,6 +276,18 @@ services:
             config:
               access:
                 - 'require("auth0_validator").validate("staff", false)'
+      # Expedientes de investigación de usuarios y servidores (ADR-009 de Notification): solo staff, GET y el
+      # preflight de CORS. El servicio vuelve a chequear X-User-Role.
+      - name: admin-cases
+        paths:
+          - "/api/v1/admin/cases"
+        methods: ["GET", "OPTIONS"]
+        strip_path: false
+        plugins:
+          - name: pre-function
+            config:
+              access:
+                - 'require("auth0_validator").validate("staff", false)'
       - name: platform-status
         paths:
           - "/api/v1/status"
@@ -273,6 +304,21 @@ services:
         paths:
           - "~/api/v1/servers/[^/]+/audit-logs/?$"
         methods: ["GET", "OPTIONS"]
+        strip_path: false
+        regex_priority: 100
+        plugins:
+          - name: pre-function
+            config:
+              access:
+                - 'require("auth0_validator").validate(nil, false)'
+
+      # Reportes de mensajes y usuarios (historia #62, ADR-010 de Notification). Reporta cualquier miembro; la cola y
+      # la revisión son de los moderadores: Notification lo verifica contra Server-Roles. regex_priority para que no
+      # lo tome la ruta de Server-Roles (/api/v1/servers).
+      - name: server-reports
+        paths:
+          - "~/api/v1/servers/[^/]+/reports(/[^/]+)?/?$"
+        methods: ["GET", "POST", "PATCH", "OPTIONS"]
         strip_path: false
         regex_priority: 100
         plugins:
@@ -311,7 +357,7 @@ services:
 
   # Readiness interna: Notification-Audit-Metrics arma el estado de la plataforma sondeando el /readyz
   # de cada servicio a través de Kong, que es el único que llega a todos (Auth no se publica fuera de la
-  # red edge y Payments solo acepta tráfico desde edge). Ver docs/ADR-003-Rutas-Internas-y-Metricas.md.
+  # red edge y Payments solo acepta tráfico desde edge). Ver docs/ADR-003-rutas-internas-y-metricas.md.
   #
   # Por qué es seguro exponerlas en el proxy: ip-restriction solo deja pasar IPs privadas. En producción
   # el tráfico público entra únicamente por Cloudflare y Kong toma la IP real de CF-Connecting-IP
