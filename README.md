@@ -133,6 +133,7 @@ además `role = staff` (si no, `403`). Todas tienen el límite global por IP sal
 | `/livekit` (se quita) | LiveKit | sin JWT: LiveKit valida su propio token | global |
 | `/api/v1/payments`, `/points`, `/boosts` (`GET`) | Payments | JWT | global |
 | los mismos, `POST` y `DELETE` | Payments | JWT | 30/min |
+| `/api/v1/payments/webhooks/mercadopago` (`POST`) | Payments | pública (firma `x-signature` de Mercado Pago, la verifica Payments) | 120/min por IP |
 | `/api/v1/notifications` | Notification | JWT | global |
 | `/api/v1/servers/{id}/audit-logs`, `/api/v1/servers/{id}/metrics` (`GET`) | Notification | JWT (el servicio verifica permisos en el servidor) | global |
 | `/api/v1/audit`, `/api/v1/metrics` | Notification | staff | global |

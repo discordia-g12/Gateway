@@ -260,3 +260,22 @@ def test_global_rate_limit_is_configurable_with_default_300():
     assert global_limit["config"]["minute"] == "${GLOBAL_RATE_LIMIT_MINUTE}"
     render = (Path(__file__).parent.parent / "render-config.sh").read_text()
     assert ': "${GLOBAL_RATE_LIMIT_MINUTE:=300}"' in render
+
+
+def test_mercadopago_webhook_is_public_without_identity_and_wins_over_payments_writes():
+    path = "/api/v1/payments/webhooks/mercadopago"
+    matches = [(s, r) for s, r in route_matching(path) if "POST" in r.get("methods", ["POST"])]
+    # Kong elige el prefijo más largo: el del webhook
+    service, route = max(matches, key=lambda m: max(len(p) for p in m[1]["paths"] if path.startswith(p)))
+    assert service["name"] == "payments-service"
+    assert route["name"] == "payments-mp-webhook"
+    assert route["methods"] == ["POST"]
+    assert route["strip_path"] is False
+    # MP no manda token: sin auth0, pero sin dejar pasar headers de identidad del cliente
+    assert access_code(route) == ['require("auth0_validator").strip_identity_headers()']
+    assert plugin(route, "rate-limiting")["config"]["limit_by"] == "ip"
+
+
+def test_other_payments_writes_still_require_auth():
+    _, route = next((s, r) for s, r in routes() if r["name"] == "payments-write-routes")
+    assert access_code(route) == ['require("auth0_validator").validate(nil, false)']

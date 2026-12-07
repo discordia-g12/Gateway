@@ -164,6 +164,25 @@ services:
   - name: payments-service
     url: ${PAYMENTS_URL}
     routes:
+      # Webhook de Mercado Pago: público (MP no manda token). Lo protegen la firma x-signature y que Payments le
+      # vuelve a pedir el pago a MP; acá solo se sacan los headers de identidad y se limita por IP. Gana sobre
+      # payments-write-routes por ser el prefijo más largo.
+      - name: payments-mp-webhook
+        paths:
+          - "/api/v1/payments/webhooks/mercadopago"
+        methods: ["POST"]
+        strip_path: false
+        plugins:
+          - name: pre-function
+            config:
+              access:
+                - 'require("auth0_validator").strip_identity_headers()'
+          - name: rate-limiting
+            config:
+              minute: 120
+              limit_by: ip
+              policy: redis
+              redis_host: redis
       # Lecturas (saldo, paquetes, nivel y beneficios) con el límite global: la web pide varias al abrir Factura o
       # Mejoras y las vuelve a pedir después de cada compra o boost. OPTIONS acá para el preflight de CORS
       - name: payments-read-routes
